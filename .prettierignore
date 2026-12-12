@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+coverage/
+package-lock.json
+backend/prisma/migrations/
+frontend/src/api/schema.d.ts
+specs/
+.specify/
+.claude/

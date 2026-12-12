@@ -1,0 +1,49 @@
+{
+  "name": "srmp",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Service Request Management Platform",
+  "workspaces": [
+    "backend",
+    "frontend",
+    "e2e"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "eslint backend/src backend/test frontend/src frontend/tests scripts e2e/tests --max-warnings=0",
+    "format": "prettier --write .",
+    "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
+    "test": "npm run test -w backend && npm run test -w frontend",
+    "test:e2e": "npm run test -w e2e",
+    "dev:send-email": "tsx scripts/send-test-email.ts",
+    "check:contract": "tsx scripts/check-contract.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "eslint-config-prettier": "^9.1.0",
+    "globals": "^15.14.0",
+    "nodemailer": "^6.9.16",
+    "@types/nodemailer": "^6.4.17",
+    "prettier": "^3.4.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.2",
+    "yaml": "^2.6.1"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "prisma@6.19.3": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.21.5": true,
+    "esbuild@0.25.12": true,
+    "@scarf/scarf": false,
+    "cpu-features": false,
+    "ssh2": false,
+    "protobufjs": false,
+    "msw": false
+  }
+}

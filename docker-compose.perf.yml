@@ -1,0 +1,13 @@
+# Isolated stack for performance testing (SC-002): no host ports, separate volumes.
+#   docker compose -p srmp-perf -f docker-compose.yml -f docker-compose.perf.yml up -d
+services:
+  postgres:
+    ports: !reset []
+  pgadmin:
+    profiles: ["disabled"]
+  mailhog:
+    ports: !reset []
+  backend:
+    ports: !reset []
+  frontend:
+    ports: !reset []

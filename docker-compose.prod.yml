@@ -1,0 +1,22 @@
+# Server / shared-machine overrides. Only the web app (port 8080) is reachable from the network;
+# the database, API, Mailhog and pgAdmin stay on the internal Docker network.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  postgres:
+    ports: !reset []
+    restart: unless-stopped
+  backend:
+    ports: !reset []
+    restart: unless-stopped
+  frontend:
+    restart: unless-stopped
+  mailhog:
+    # Local test inbox only. Point SMTP_HOST at a real mail server (or the Microsoft 365
+    # adapter) for real email; to keep Mailhog's UI reachable, remove this reset.
+    ports: !reset []
+    restart: unless-stopped
+  pgadmin:
+    # Disabled by default; enable with: --profile admin
+    profiles: ["admin"]
+    ports: !reset ["127.0.0.1:5050:80"]
