@@ -1,0 +1,12 @@
+{
+  "name": "@srmp/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": { "test": "playwright test" },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.1",
+    "@playwright/test": "^1.49.1",
+    "nodemailer": "^6.9.16",
+    "@types/nodemailer": "^6.4.17"
+  }
+}

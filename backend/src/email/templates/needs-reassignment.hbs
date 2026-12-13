@@ -1,0 +1,4 @@
+<p>Hello {{recipientName}},</p>
+<p>{{analyst}} has been deactivated. {{count}} open ticket(s) in your team need to be reassigned:</p>
+<ul>{{#each tickets}}<li><a href="{{../appUrl}}/tickets/{{this.reference}}">{{this.reference}}</a> — {{this.title}}</li>{{/each}}</ul>
+<p><a href="{{appUrl}}/queue?tab=reassign">Open the reassignment queue</a></p>

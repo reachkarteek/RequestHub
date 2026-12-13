@@ -56,6 +56,8 @@ npm run dev:send-email -- --from requester@example.com --subject "Printer broken
 
 **Deploying to another machine / server:** see [DEPLOYMENT.md](DEPLOYMENT.md).
 
+**Real email with Microsoft Outlook / Microsoft 365:** see [docs/OUTLOOK-INTEGRATION.md](docs/OUTLOOK-INTEGRATION.md).
+
 **Dev mode** (hot reload for backend and frontend):
 
 ```bash

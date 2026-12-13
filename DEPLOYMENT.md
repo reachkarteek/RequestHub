@@ -53,7 +53,7 @@ Change at least these values:
 | `SEED_DEV_USERS` | `false` |
 | `AUTH_RATE_LIMIT_PER_MINUTE` | `20` |
 | `COOKIE_SECURE` | `false` over plain HTTP; `true` once you serve HTTPS (step 7) |
-| `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | Your real mail server for outgoing email (leave `mailhog` only for a test install) |
+| `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` | Your real mail server for outgoing email (leave `mailhog` only for a test install). For Microsoft Outlook / Microsoft 365 see [docs/OUTLOOK-INTEGRATION.md](docs/OUTLOOK-INTEGRATION.md) |
 | `AZURE_OPENAI_*` | Optional — leave empty to run without AI |
 
 ## 4. Start it

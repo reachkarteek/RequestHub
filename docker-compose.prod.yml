@@ -19,4 +19,4 @@ services:
   pgadmin:
     # Disabled by default; enable with: --profile admin
     profiles: ["admin"]
-    ports: !reset ["127.0.0.1:5050:80"]
+    ports: !override ["127.0.0.1:5050:80"]

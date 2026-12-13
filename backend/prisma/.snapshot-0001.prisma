@@ -1,0 +1,242 @@
+// SRMP data model — see specs/001-service-request-portal/data-model.md
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------- Enums
+
+enum Role {
+  REQUESTER
+  ANALYST
+  TEAM_LEAD
+  ADMIN
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  DEACTIVATED
+}
+
+enum AuditSource {
+  PORTAL
+  EMAIL
+  SYSTEM
+  AI_SUGGESTED
+}
+
+enum UserTokenPurpose {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+// ---------------------------------------------------------------- Identity
+
+model User {
+  id                 String     @id @default(uuid(7)) @db.Uuid
+  /// unique, valid email, ≤ 254 chars (case-insensitive)
+  email              String     @unique @db.Citext
+  /// 1–100 chars
+  displayName        String     @map("display_name") @db.VarChar(100)
+  /// bcrypt, cost 12
+  passwordHash       String     @map("password_hash")
+  role               Role
+  status             UserStatus
+  /// required for ANALYST/TEAM_LEAD; null for REQUESTER; optional for ADMIN
+  teamId             String?    @map("team_id") @db.Uuid
+  mustChangePassword Boolean    @default(false) @map("must_change_password")
+  failedLoginCount   Int        @default(0) @map("failed_login_count")
+  lockedUntil        DateTime?  @map("locked_until") @db.Timestamptz(3)
+  tokenVersion       Int        @default(0) @map("token_version")
+  notificationPrefs  Json       @default("{}") @map("notification_prefs")
+  lastLoginAt        DateTime?  @map("last_login_at") @db.Timestamptz(3)
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  team          Team?          @relation(fields: [teamId], references: [id])
+  refreshTokens RefreshToken[]
+  userTokens    UserToken[]
+  notifications Notification[]
+
+  @@index([role, status])
+  @@map("users")
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  familyId     String    @map("family_id") @db.Uuid
+  /// SHA-256, unique
+  tokenHash    String    @unique @map("token_hash")
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  lastUsedAt   DateTime  @default(now()) @map("last_used_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  userAgent    String?   @map("user_agent")
+  ip           String?
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model UserToken {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  purpose   UserTokenPurpose
+  tokenHash String           @unique @map("token_hash")
+  expiresAt DateTime         @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime?        @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@map("user_tokens")
+}
+
+// ---------------------------------------------------------------- Reference data
+
+model Team {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  /// unique, 1–80
+  name        String   @unique @db.VarChar(80)
+  description String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  users      User[]
+  categories Category[]
+
+  @@map("teams")
+}
+
+model Category {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  /// unique per team, 1–80
+  name      String   @db.VarChar(80)
+  teamId    String   @map("team_id") @db.Uuid
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  team Team @relation(fields: [teamId], references: [id])
+
+  @@unique([teamId, name])
+  @@map("categories")
+}
+
+model Priority {
+  id        Int    @id @db.SmallInt
+  /// unique: P1–P4
+  code      String @unique @db.VarChar(4)
+  name      String @db.VarChar(40)
+  sortOrder Int    @map("sort_order") @db.SmallInt
+
+  slaTargets SlaTarget[]
+
+  @@map("priorities")
+}
+
+model SlaPolicy {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  name          String   @db.VarChar(100)
+  /// IANA zone
+  timeZone      String   @map("time_zone")
+  /// ISO weekdays 1=Mon … 7=Sun
+  businessDays  Int[]    @default([1, 2, 3, 4, 5]) @map("business_days") @db.SmallInt
+  /// "HH:mm" — start < end
+  businessStart String   @default("09:00") @map("business_start") @db.VarChar(5)
+  businessEnd   String   @default("17:00") @map("business_end") @db.VarChar(5)
+  holidays      DateTime[] @db.Date
+  /// exactly one active policy at a time (partial unique index in migration)
+  isActive      Boolean  @default(false) @map("is_active")
+  effectiveFrom DateTime @default(now()) @map("effective_from") @db.Timestamptz(3)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  targets SlaTarget[]
+
+  @@map("sla_policies")
+}
+
+model SlaTarget {
+  slaPolicyId       String  @map("sla_policy_id") @db.Uuid
+  priorityId        Int     @map("priority_id") @db.SmallInt
+  /// > 0 (business minutes unless calendarHours)
+  responseMinutes   Int     @map("response_minutes")
+  /// ≥ responseMinutes
+  resolutionMinutes Int     @map("resolution_minutes")
+  calendarHours     Boolean @default(false) @map("calendar_hours")
+
+  policy   SlaPolicy @relation(fields: [slaPolicyId], references: [id], onDelete: Cascade)
+  priority Priority  @relation(fields: [priorityId], references: [id])
+
+  @@id([slaPolicyId, priorityId])
+  @@map("sla_targets")
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("system_settings")
+}
+
+// ---------------------------------------------------------------- Audit & notifications
+
+/// Append-only. UPDATE/DELETE blocked by trigger and grants (see migration 0001).
+model AuditEntry {
+  id         BigInt      @id @default(autoincrement())
+  occurredAt DateTime    @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  actorId    String?     @map("actor_id") @db.Uuid
+  actorRole  Role?       @map("actor_role")
+  action     String
+  entityType String      @map("entity_type")
+  entityId   String      @map("entity_id")
+  before     Json?
+  after      Json?
+  source     AuditSource
+  requestId  String?     @map("request_id")
+  ip         String?
+
+  @@index([entityType, entityId])
+  @@index([actorId, occurredAt])
+  @@index([occurredAt])
+  @@map("audit_entries")
+}
+
+model Notification {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  recipientId String             @map("recipient_id") @db.Uuid
+  ticketId    String?            @map("ticket_id") @db.Uuid
+  event       String
+  channel     String             @default("EMAIL")
+  /// unique, outbound RFC Message-ID
+  messageId   String             @unique @map("message_id")
+  status      NotificationStatus @default(QUEUED)
+  attempts    Int                @default(0)
+  sentAt      DateTime?          @map("sent_at") @db.Timestamptz(3)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  recipient User @relation(fields: [recipientId], references: [id])
+
+  @@index([ticketId])
+  @@map("notifications")
+}

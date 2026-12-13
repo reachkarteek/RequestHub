@@ -1,0 +1,17 @@
+# Isolated stack for recording the demo video: separate volumes, web on 8090, Mailhog on 8026.
+#   docker compose -p srmp-demo -f docker-compose.yml -f docker-compose.demo.yml up -d --build
+services:
+  postgres:
+    ports: !reset []
+  backend:
+    ports: !reset []
+    environment:
+      APP_BASE_URL: http://localhost:8090
+      SEED_DEV_USERS: "true"
+      AUTH_RATE_LIMIT_PER_MINUTE: "10000"
+  frontend:
+    ports: !override ["8090:80"]
+  mailhog:
+    ports: !override ["1026:1025", "8026:8025"]
+  pgadmin:
+    profiles: ["disabled"]
